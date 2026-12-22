@@ -1,0 +1,11 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 8
+    paths:
+        - src
+    excludePaths:
+        # Intervention Image 2 only; analysed here against Intervention Image 3.
+        - src/Legacy
+    treatPhpDocTypesAsCertain: false

@@ -1,0 +1,12 @@
+Laravel Image Cache
+Copyright 2026 Francois Bultez
+
+This package continues intervention/imagecache
+(https://github.com/Intervention/imagecache),
+Copyright 2014 Oliver Vogel, licensed under the MIT License.
+
+It keeps that package's API: the imagecache config, its route and route name,
+the image cache's cache() method, and the class names of its controller,
+CachedImage and templates. The code was rewritten for Laravel 12 and 13 and
+Intervention Image 3; CHANGELOG.md and the README's "What changed, on purpose"
+list how.
