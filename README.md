@@ -153,7 +153,7 @@ The package ships guidelines for [Laravel Boost](https://github.com/laravel/boos
 
 - PHP 8.3+, with GD or Imagick
 - Laravel 12 or 13
-- Intervention Image 2.7+ or 3
+- Intervention Image 2.7+ or 3.1+
 
 ## Contributing
 

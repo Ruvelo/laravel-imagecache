@@ -23,9 +23,9 @@ class ImageCacheServiceProvider extends ServiceProvider
 
         // Intervention Image 2: its Image facade's manager gets cache().
         $this->app->extend('image', static function (mixed $manager): mixed {
-            if ($manager instanceof ImageManager
-                && ! interface_exists(ImageInterface::class)
-                && ! $manager instanceof Legacy\ImageManager) { // @phpstan-ignore instanceof.alwaysFalse (Intervention Image 2)
+            // Exactly Intervention's manager: not Laravel 13's, not one already wrapped.
+            if (is_object($manager) && $manager::class === ImageManager::class
+                && ! interface_exists(ImageInterface::class)) {
                 return new Legacy\ImageManager($manager->config); // @phpstan-ignore property.notFound (Intervention Image 2's)
             }
 
