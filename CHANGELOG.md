@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-23
+
+### Added
+
+- Intervention Image 4 support (`^4.4`), next to 2 and 3. Nothing changes for apps on 2 or 3.
+- With Image 4, a `read()` in an `ImageCache::cache()` closure, written for Image 3, is run as `decode()`, Image 4's name for it; `decode()` works too, and both count the file's modification time in the cache key.
+
 ## [1.0.0] - 2026-12-22
 
 First release: intervention/imagecache's API, for Laravel 12 and 13 on PHP 8.3+, with Intervention Image 2 or 3.
@@ -36,5 +43,6 @@ First release: intervention/imagecache's API, for Laravel 12 and 13 on PHP 8.3+,
 - The file cache used outside Laravel.
 - `Image::cache()` through Intervention Image 2's facade on Laravel 13, where Laravel binds its own image manager to `image`. Use `ImageCache::cache()`.
 
-[Unreleased]: https://github.com/Ruvelo/laravel-imagecache/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Ruvelo/laravel-imagecache/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Ruvelo/laravel-imagecache/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Ruvelo/laravel-imagecache/releases/tag/v1.0.0

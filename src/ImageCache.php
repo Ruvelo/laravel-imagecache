@@ -56,7 +56,7 @@ class ImageCache
      */
     public function __call(string $name, array $arguments): static
     {
-        if (in_array($name, ['make', 'read'], true) && isset($arguments[0]) && $this->isFile($arguments[0])) {
+        if (in_array($name, ['make', 'read', 'decode', 'decodePath'], true) && isset($arguments[0]) && $this->isFile($arguments[0])) {
             // A changed file is a new image.
             $this->setProperty('modified', filemtime((string) $arguments[0]));
         }
@@ -78,6 +78,12 @@ class ImageCache
         return $this->__call('read', [$input, ...$decoders]);
     }
 
+    /** Intervention Image 4's way to open an image. */
+    public function decode(mixed $source, mixed ...$decoders): static
+    {
+        return $this->__call('decode', [$source, ...$decoders]);
+    }
+
     public function setProperty(string $key, mixed $value): static
     {
         $this->properties[$key] = $value;
@@ -97,7 +103,7 @@ class ImageCache
         $this->image = $this->manager;
 
         foreach ($this->calls as $call) {
-            $this->image = $this->image->{$call['name']}(...$call['arguments']);
+            $this->image = $this->image->{Intervention::method($call['name'])}(...$call['arguments']);
         }
 
         $this->calls = [];

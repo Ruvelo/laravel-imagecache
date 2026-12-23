@@ -8,11 +8,12 @@ use Intervention\Image\Drivers\Imagick\Driver;
 use Intervention\Image\Filters\FilterInterface;
 use Intervention\Image\Image;
 use Intervention\Image\ImageManager;
+use Intervention\Image\Interfaces\DataUriInterface;
 use Intervention\Image\Interfaces\ImageInterface;
 use Intervention\Image\Interfaces\ModifierInterface;
 
 /**
- * What differs between Intervention Image 2 and 3, in one place.
+ * What differs between Intervention Image 2, 3 and 4, in one place.
  *
  * @internal
  */
@@ -24,10 +25,29 @@ final class Intervention
         return interface_exists(ImageInterface::class);
     }
 
-    /** The manager method that opens a file: make() in 2, read() in 3. */
+    /** Intervention Image 4 or later is installed: read() became decode(). */
+    public static function isV4(): bool
+    {
+        return interface_exists(DataUriInterface::class);
+    }
+
+    /** The manager method that opens a file: make() in 2, read() in 3, decode() in 4. */
     public static function readMethod(): string
     {
-        return self::isV3() ? 'read' : 'make';
+        return match (true) {
+            self::isV4() => 'decode',
+            self::isV3() => 'read',
+            default => 'make',
+        };
+    }
+
+    /**
+     * A recorded call as the installed version names it, so a callback
+     * written for Intervention Image 3 ($image->read(...)) runs on 4.
+     */
+    public static function method(string $name): string
+    {
+        return $name === 'read' && self::isV4() ? 'decode' : $name;
     }
 
     /**

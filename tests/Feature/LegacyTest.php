@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Ruvelo\ImageCache\Tests\Feature;
 
+use Intervention\Image\Drivers\Imagick\Driver;
 use Intervention\Image\Facades\Image;
 use Intervention\Image\ImageManager;
 use Ruvelo\ImageCache\Facades\ImageCache as ImageCacheFacade;
@@ -88,7 +89,7 @@ class LegacyTest extends TestCase
             $this->markTestSkipped('Needs Imagick.');
         }
 
-        $manager = ImageManager::imagick();
+        $manager = method_exists(ImageManager::class, 'usingDriver') ? ImageManager::usingDriver(Driver::class) : ImageManager::imagick();
         $this->app->instance('image', $manager);
 
         $this->assertSame($manager, app(ImageCacheManager::class)->imageManager());
