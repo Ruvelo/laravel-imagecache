@@ -8,7 +8,7 @@
   <a href="https://github.com/Ruvelo/laravel-imagecache/actions/workflows/tests.yml"><img src="https://github.com/Ruvelo/laravel-imagecache/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/Laravel-12%20%7C%2013-3d4eff" alt="Laravel 12 | 13">
   <img src="https://img.shields.io/badge/PHP-8.3%2B-3d4eff" alt="PHP 8.3+">
-  <img src="https://img.shields.io/badge/Intervention%20Image-2%20%7C%203-3d4eff" alt="Intervention Image 2 | 3">
+  <img src="https://img.shields.io/badge/Intervention%20Image-2%20%7C%203%20%7C%204-3d4eff" alt="Intervention Image 2 | 3 | 4">
   <img src="https://img.shields.io/badge/PHPStan-level%208-3d4eff" alt="PHPStan level 8">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3d4eff" alt="MIT license"></a>
 </p>
@@ -99,7 +99,7 @@ $jpeg = ImageCache::cache(function ($image) {
 $image = ImageCache::cache(fn ($image) => $image->read($path)->scale(width: 800), 60, true);
 ```
 
-The closure gets an image cache that records what you call on it: `read()` (or `make()` with Intervention Image 2) and any other image method. The calls, their arguments and the source file's modification time make the cache key, so changing the closure, the file or the size makes a new image. The first call does the work; the next ones read the encoded image from the cache. Pass `true` third to get an image object back instead of the bytes.
+The closure gets an image cache that records what you call on it: `read()` (`decode()` with Intervention Image 4, `make()` with 2) and any other image method. The calls, their arguments and the source file's modification time make the cache key, so changing the closure, the file or the size makes a new image. The first call does the work; the next ones read the encoded image from the cache. Pass `true` third to get an image object back instead of the bytes.
 
 ### Configuration
 
@@ -113,9 +113,11 @@ The closure gets an image cache that records what you call on it: `read()` (or `
 
 Images go in Laravel's cache. A thumbnail is a few kilobytes to a few hundred, so a file, Redis or database store suits; with the database store they're saved base64-encoded, which every database takes.
 
-### Intervention Image 2 or 3
+### Intervention Image 2, 3 or 4
 
-Both work, and the package follows whichever you have. With 3, templates get an `Intervention\Image\Interfaces\ImageInterface` (`cover()`, `scale()`), and the image manager is the one `intervention/image-laravel` binds when it's bound, or one made from `config/image.php` (`driver`, `options`): GD by default, Imagick when GD is missing. With 2, templates get an `Intervention\Image\Image` (`fit()`, `resize()`), and the manager is made from `config/image.php` as before.
+All three work, and the package follows whichever you have. With 3 or 4, templates get an `Intervention\Image\Interfaces\ImageInterface` (`cover()`, `scale()`), and the image manager is the one `intervention/image-laravel` binds when it's bound, or one made from `config/image.php` (`driver`, `options`): GD by default, Imagick when GD is missing. With 2, templates get an `Intervention\Image\Image` (`fit()`, `resize()`), and the manager is made from `config/image.php` as before.
+
+Intervention Image 4 renamed `read()` to `decode()`. Code written for 3 keeps working: a `read()` in an `ImageCache::cache()` closure is run as `decode()`. Templates already get an opened image, so they don't change.
 
 ## Moving from intervention/imagecache
 
@@ -133,14 +135,14 @@ With Intervention Image 2 on Laravel 12, `Image::cache()` keeps working through 
 | | intervention/imagecache | Now |
 |---|---|---|
 | Laravel 11, 12, 13 | Doesn't install (Laravel 10 at most, Carbon 2) | 12 and 13 |
-| Intervention Image 3 | Not supported | Supported, as is 2 |
+| Intervention Image 3 and 4 | Not supported | Supported, as is 2 |
 | Closures in the cache key | `opis/closure` serializes them | Hashed from their source and the values they capture: no dependency |
 | `..` in a filename | Stripped, so `a..b.jpg` can't be served, and a symlink can lead out of `paths` | Allowed; a file is served only if it really is inside `paths` |
 | A file that isn't an image | An exception, a 500 | A 404 |
 | `ETag` and `304` | Read from `$_SERVER`, the `ETag` unquoted | Read from the request, a standard quoted `ETag`, so it works under Octane too |
 | Download file names | `filename=` unquoted: spaces and accents broke it | Quoted, with an ASCII fallback |
 | The database cache store | Images saved as binary in its text column, which databases can refuse | Saved base64-encoded |
-| The route | Registered by Intervention Image 2's service provider | Registered by this package's, with Image 2 or 3 |
+| The route | Registered by Intervention Image 2's service provider | Registered by this package's, with Image 2, 3 or 4 |
 | Publishing the config | `php artisan vendor:publish --provider=…` | `--tag=imagecache-config` too |
 | Outside Laravel | A file cache under `vendor/` | Not supported: it's a Laravel package |
 | PHP | 7.2+ | 8.3+ |
@@ -153,7 +155,7 @@ The package ships guidelines for [Laravel Boost](https://github.com/laravel/boos
 
 - PHP 8.3+, with GD or Imagick
 - Laravel 12 or 13
-- Intervention Image 2.7+ or 3.1+
+- Intervention Image 2.7+, 3.1+ or 4.4+
 
 ## Contributing
 

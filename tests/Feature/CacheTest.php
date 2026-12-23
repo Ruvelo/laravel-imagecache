@@ -41,6 +41,18 @@ class CacheTest extends TestCase
         $this->assertSame('from the cache', ImageCache::cache(fn ($image) => $image->{$open}($path)->{$scale}(100)));
     }
 
+    public function test_code_written_for_image_3_runs_on_image_4(): void
+    {
+        if (! Intervention::isV4()) {
+            $this->markTestSkipped('Intervention Image 4 only.');
+        }
+
+        // read() was renamed decode() in 4: the recorded call is replayed as decode().
+        $made = ImageCache::cache(fn ($image) => $image->read(self::IMAGES.'/photo.jpg')->scale(100));
+
+        $this->assertSame([100, 75], $this->dimensions($made));
+    }
+
     public function test_different_calls_or_arguments_are_different_images(): void
     {
         $path = self::IMAGES.'/photo.jpg';
