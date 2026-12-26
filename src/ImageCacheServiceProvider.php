@@ -14,6 +14,12 @@ class ImageCacheServiceProvider extends ServiceProvider
     /** The characters a {filename} may have, as intervention/imagecache allowed. */
     public const FILENAME_PATTERN = '[ \w\.\/\-\@\(\)\=]+';
 
+    /** Intervention Image 2's providers, which published intervention/imagecache's config. */
+    private const LEGACY_PROVIDERS = [
+        'Intervention\\Image\\ImageServiceProviderLaravelRecent',
+        'Intervention\\Image\\ImageServiceProviderLaravel5',
+    ];
+
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/imagecache.php', 'imagecache');
@@ -36,9 +42,15 @@ class ImageCacheServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->publishes([
-                __DIR__.'/../config/imagecache.php' => config_path('imagecache.php'),
-            ], ['imagecache-config', 'config']);
+            $paths = [__DIR__.'/../config/imagecache.php' => config_path('imagecache.php')];
+
+            $this->publishes($paths, ['imagecache-config', 'config']);
+
+            // intervention/imagecache's docs publish with Intervention Image 2's
+            // provider, which published this config: those names work too.
+            foreach (self::LEGACY_PROVIDERS as $provider) {
+                static::$publishes[$provider] = array_merge(static::$publishes[$provider] ?? [], $paths);
+            }
         }
 
         $this->registerRoute();

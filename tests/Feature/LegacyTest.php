@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Ruvelo\ImageCache\Tests\Feature;
 
+use Illuminate\Support\ServiceProvider;
 use Intervention\Image\Drivers\Imagick\Driver;
 use Intervention\Image\Facades\Image;
 use Intervention\Image\ImageManager;
@@ -30,6 +31,22 @@ class LegacyTest extends TestCase
     {
         // Intervention Image 2's provider would load imagecache's old config file when it exists.
         $this->assertFalse(class_exists('Intervention\Image\ImageCache'));
+    }
+
+    public function test_the_config_publishes_with_intervention_image_2_s_provider_name(): void
+    {
+        $target = config_path('imagecache.php');
+
+        foreach (['Intervention\Image\ImageServiceProviderLaravelRecent', 'Intervention\Image\ImageServiceProviderLaravel5', 'Ruvelo\ImageCache\ImageCacheServiceProvider'] as $provider) {
+            $this->assertContains($target, ServiceProvider::pathsToPublish($provider), $provider);
+        }
+
+        try {
+            $this->artisan('vendor:publish', ['--provider' => 'Intervention\Image\ImageServiceProviderLaravelRecent', '--force' => true])->assertSuccessful();
+            $this->assertFileExists($target);
+        } finally {
+            @unlink($target);
+        }
     }
 
     public function test_the_config_keys_and_defaults(): void
