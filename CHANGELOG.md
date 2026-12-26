@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-26
+
+### Fixed
+
+- `php artisan vendor:publish --provider="Intervention\Image\ImageServiceProviderLaravelRecent"`, as intervention/imagecache's docs have it, publishes `config/imagecache.php` again, with Intervention Image 2, 3 or 4. The README said it worked; it published nothing.
+
 ## [1.2.0] - 2026-12-26
 
 ### Fixed
@@ -61,7 +67,8 @@ First release: intervention/imagecache's API, for Laravel 12 and 13 on PHP 8.3+,
 - The file cache used outside Laravel.
 - `Image::cache()` through Intervention Image 2's facade on Laravel 13, where Laravel binds its own image manager to `image`. Use `ImageCache::cache()`.
 
-[Unreleased]: https://github.com/Ruvelo/laravel-imagecache/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/Ruvelo/laravel-imagecache/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/Ruvelo/laravel-imagecache/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Ruvelo/laravel-imagecache/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Ruvelo/laravel-imagecache/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Ruvelo/laravel-imagecache/releases/tag/v1.0.0

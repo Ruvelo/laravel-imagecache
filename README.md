@@ -15,7 +15,9 @@
 
 # Laravel Image Cache
 
-Thumbnails on the fly, cached: `/imagecache/small/photos/beach.jpg` serves `public/images/photos/beach.jpg` resized by your `small` template, made once and then read from Laravel's cache. And `ImageCache::cache()` for the same in code. It's what `intervention/imagecache` does. That package was archived, and it stops at Laravel 10: it won't install on 11, 12 or 13. This one is for Laravel 12 and 13, works with Intervention Image 2 or 3, and drops `opis/closure`.
+Thumbnails on the fly, cached: `/imagecache/small/photos/beach.jpg` serves `public/images/photos/beach.jpg` resized by your `small` template, made once and then read from Laravel's cache. And `ImageCache::cache()` for the same in code. It's what `intervention/imagecache` does. That package was archived, and it stops at Laravel 10: it won't install on 11, 12 or 13. This one is for Laravel 12 and 13, works with Intervention Image 2, 3 or 4, and drops `opis/closure`.
+
+Built to [the Ruvelo Five](https://ruvelo.github.io/#five): compact, correct, clear, complete, customisable.
 
 ## Quick start
 
@@ -147,7 +149,7 @@ With Intervention Image 2 on Laravel 12, `Image::cache()` keeps working through 
 | Download file names | `filename=` as given: spaces and accents broke it | Quoted when needed, with an ASCII fallback and the UTF-8 `filename*` |
 | The database cache store | Images saved as binary in its text column, which databases can refuse | Saved base64-encoded |
 | The route | Registered by Intervention Image 2's service provider | Registered by this package's, with Image 2, 3 or 4 |
-| Publishing the config | `php artisan vendor:publish --provider=…` | `--tag=imagecache-config` too |
+| Publishing the config | `php artisan vendor:publish --provider="Intervention\Image\ImageServiceProviderLaravelRecent"` (Intervention Image 2's provider) | That still works, with any Intervention Image version; so do `--tag=imagecache-config` and `--provider="Ruvelo\ImageCache\ImageCacheServiceProvider"` |
 | Outside Laravel | A file cache under `vendor/` | Not supported: it's a Laravel package |
 | `Intervention\Image\ImageCache` | The class Image 2's `ImageManager::cache()` and `ImageManagerStatic::cache()` look for | Left undefined, so Laravel 13's own image manager is never touched: call `ImageCache::cache()` (or type-hint `Ruvelo\ImageCache\ImageCache` in a closure) instead |
 | PHP | 7.2+ | 8.3+ |
