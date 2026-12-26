@@ -11,7 +11,7 @@ use Ruvelo\ImageCache\Support\Intervention;
 
 /**
  * Behind the ImageCache facade: Image::cache() from Intervention Image 2,
- * for Intervention Image 2 and 3.
+ * for Intervention Image 2, 3 and 4.
  */
 class ImageCacheManager
 {

@@ -10,7 +10,7 @@ Thanks for helping! Bug reports, docs fixes and features are all welcome.
 
 ## Setup
 
-You need PHP 8.3+ with GD and Imagick, and Composer. The suite runs against Intervention Image 3; to run it against 2 too: `composer require intervention/image:^2.7 -W` (don't commit that).
+You need PHP 8.3+ with GD and Imagick, and Composer. A fresh install runs the suite against Intervention Image 4; CI runs 2, 3 and 4. To run it against another locally: `composer require intervention/image:^2.7 --no-update && composer update` (don't commit that).
 
 ```bash
 git clone https://github.com/<you>/laravel-imagecache && cd laravel-imagecache
@@ -31,7 +31,7 @@ composer check
 
 1. Branch from `main`.
 2. Write a test that fails without your change. The images it uses are in `tests/Fixtures/public`; `TestCase::dimensions()` reads an image's width and height.
-3. Keep intervention/imagecache's API working, on Intervention Image 2 and 3: its config, route and class names are what apps moving over rely on. If a change alters what's served or cached, add it to the table in the README.
+3. Keep intervention/imagecache's API working, on Intervention Image 2, 3 and 4: its config, route and class names are what apps moving over rely on. If a change alters what's served or cached, add it to the table in the README.
 4. Run `composer format` and `composer check`.
 5. Add a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md).
 6. Open the pull request.
@@ -44,7 +44,7 @@ composer check
 | `src/ImageCacheController.php` | The route: templates, `original`, `download`, the response |
 | `src/ImageCache.php` | Records calls on an image, keys and caches the result |
 | `src/ImageCacheManager.php` | `ImageCache::cache()` |
-| `src/Support/` | Intervention Image 2 and 3 differences, closure hashing, cache-key arguments |
+| `src/Support/` | Intervention Image 2, 3 and 4 differences, closure hashing, cache-key arguments |
 | `src/Legacy/` | Classes that exist only with Intervention Image 2 |
 | `src/Templates/` | `small`, `medium`, `large` |
 | `src/LegacyAliases.php` | intervention/imagecache's class names |

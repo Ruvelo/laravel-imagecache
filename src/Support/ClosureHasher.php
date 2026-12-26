@@ -23,9 +23,14 @@ final class ClosureHasher
     {
         $reflection = new ReflectionFunction($closure);
 
+        $code = self::code($reflection);
+        $bound = $reflection->getClosureThis();
+
         return md5(serialize([
-            self::code($reflection),
+            $code,
             Arguments::sanitize($reflection->getStaticVariables()),
+            // The same code reading $this->... on two objects is two images.
+            $bound !== null && str_contains($code, '$this') ? Arguments::sanitize($bound) : null,
         ]));
     }
 

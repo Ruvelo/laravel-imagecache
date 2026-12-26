@@ -8,6 +8,7 @@ use Illuminate\Cache\DatabaseStore;
 use Illuminate\Contracts\Cache\Repository;
 use Intervention\Image\Image;
 use Intervention\Image\ImageManager;
+use Intervention\Image\Interfaces\EncodedImageInterface;
 use Intervention\Image\Interfaces\ImageInterface;
 use Ruvelo\ImageCache\Legacy\CachedImage;
 use Ruvelo\ImageCache\Support\Arguments;
@@ -16,8 +17,8 @@ use Ruvelo\ImageCache\Support\Intervention;
 /**
  * Records the calls made on an image manager and its image, and serves the
  * result from the cache when the same calls (on the same file, unchanged)
- * were made before. intervention/imagecache's class, for Intervention Image 2
- * and 3:
+ * were made before. intervention/imagecache's class, for Intervention Image 2,
+ * 3 and 4:
  *
  *     ImageCache::cache(fn ($image) => $image->read('photos/a.jpg')->scale(300), 10);
  *
@@ -56,9 +57,11 @@ class ImageCache
      */
     public function __call(string $name, array $arguments): static
     {
-        if (in_array($name, ['make', 'read', 'decode', 'decodePath'], true) && isset($arguments[0]) && $this->isFile($arguments[0])) {
-            // A changed file is a new image.
-            $this->setProperty('modified', filemtime((string) $arguments[0]));
+        if (in_array($name, ['make', 'read', 'decode', 'decodePath', 'decodeSplFileInfo'], true) && isset($arguments[0]) && ($file = $this->file($arguments[0])) !== null) {
+            // A changed file is a new image: its time and size, so an edit
+            // in the same second as the last one is still seen.
+            clearstatcache(true, $file);
+            $this->setProperty('modified', filemtime($file).':'.filesize($file));
         }
 
         $this->calls[] = ['name' => $name, 'arguments' => $arguments];
@@ -116,9 +119,9 @@ class ImageCache
      * The image's bytes, from the cache or made now; with $returnObj, the
      * image itself.
      */
-    public function get(?int $lifetime = null, bool $returnObj = false): mixed
+    public function get(int|string|null $lifetime = null, bool $returnObj = false): mixed
     {
-        $lifetime ??= $this->lifetime;
+        $lifetime = $lifetime === null ? $this->lifetime : (int) $lifetime;
         $key = $this->checksum();
 
         $cached = $this->cache->get($key);
@@ -140,7 +143,14 @@ class ImageCache
 
         $this->cache->put($key, $stored, now()->addMinutes($lifetime));
 
-        return $returnObj ? $this->toObject($image, $key) : $encoded;
+        if (! $returnObj) {
+            return $encoded;
+        }
+
+        // A template that ended with an encoder gave bytes: read them back.
+        return $this->toObject(interface_exists(EncodedImageInterface::class) && $image instanceof EncodedImageInterface
+            ? $this->manager->{Intervention::readMethod()}($encoded)
+            : $image, $key);
     }
 
     private function toObject(object $image, string $key): object
@@ -153,14 +163,19 @@ class ImageCache
         return (new CachedImage)->setFromOriginal($image, $key); // @phpstan-ignore arguments.count (Intervention Image 2's Image takes none)
     }
 
-    private function isFile(mixed $value): bool
+    /** The path of a file argument (a path or an SplFileInfo); null for anything else. */
+    private function file(mixed $value): ?string
     {
+        if ($value instanceof \SplFileInfo) {
+            $value = $value->getPathname();
+        }
+
         if (! is_string($value) && ! $value instanceof \Stringable) {
-            return false;
+            return null;
         }
 
         $value = str_replace("\0", '', (string) $value);
 
-        return strlen($value) <= PHP_MAXPATHLEN && is_file($value);
+        return strlen($value) <= PHP_MAXPATHLEN && is_file($value) ? $value : null;
     }
 }

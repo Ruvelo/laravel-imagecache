@@ -1,6 +1,6 @@
 {
     "name": "ruvelo/laravel-imagecache",
-    "description": "Cached image templates and Image::cache() for Laravel 12 and 13: a drop-in successor to intervention/imagecache. Same config, route and class names, on Intervention Image 2 or 3, without opis/closure.",
+    "description": "Cached image templates and Image::cache() for Laravel 12 and 13: a drop-in successor to intervention/imagecache. Same config, route and class names, on Intervention Image 2, 3 or 4, without opis/closure.",
     "keywords": [
         "laravel",
         "image",
