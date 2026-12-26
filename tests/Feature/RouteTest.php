@@ -28,8 +28,9 @@ class RouteTest extends TestCase
 
     public function test_original_and_download_serve_the_file_unchanged(): void
     {
-        $original = $this->get('/imagecache/original/photo.jpg')->assertOk();
-        $this->assertSame(file_get_contents(self::IMAGES.'/photo.jpg'), $original->getContent());
+        // Streamed from disk, as it is.
+        $original = $this->get('/imagecache/original/photo.jpg')->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->assertSame(realpath(self::IMAGES.'/photo.jpg'), $original->baseResponse->getFile()->getRealPath()); // @phpstan-ignore method.notFound
 
         $download = $this->get('/imagecache/download/photo.jpg')->assertOk();
         $this->assertSame('attachment; filename=photo.jpg', $download->headers->get('Content-Disposition'));

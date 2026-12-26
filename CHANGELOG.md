@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-26
+
+### Fixed
+
+- A template or closure ending with an encoder (`->toWebp()`, `->encode(new WebpEncoder)`) no longer throws on Intervention Image 3 and 4: the image is served in that format, and `returnObj` reads it back as an image.
+- `'driver' => 'imagick'` (or `'GD'`, in any case) in `config/image.php` works on Image 3 and 4. Before, `imagick` matched PHP's own `Imagick` class and every image failed.
+- `original` and `download` serve images only: any other file in `paths` (HTML, a PHP file) is a 404 instead of being served as itself from the app's origin. Every response carries `X-Content-Type-Options: nosniff`, and SVGs a `Content-Security-Policy` that blocks their scripts.
+- `original` and `download` stream the file from disk with an `ETag` from its time and size and a `Last-Modified`, instead of reading and hashing it on every request.
+- The route doesn't decode an image whose header declares more than `max_pixels` pixels (new, 100 million by default; `null` turns it off): a 404 instead of gigabytes of memory.
+- The cache key counts the file's size with its modification time, so a rewrite in the same second is a new image, and `decodeSplFileInfo()` and `SplFileInfo` arguments count too. Existing cached images are made once more after upgrading.
+- The same closure reading `$this` on two objects is two images, not one.
+- A lifetime given as a string (`config('…')` from `.env`) works.
+- A `paths` entry of `/` no longer serves nothing.
+
+### Changed
+
+- Docs: Intervention Image 4 named wherever 2 and 3 were, format-changing templates, the legacy `Intervention\Image\ImageCache` class, and the CONTRIBUTING setup.
+
 ## [1.1.0] - 2026-12-23
 
 ### Added
@@ -43,6 +61,7 @@ First release: intervention/imagecache's API, for Laravel 12 and 13 on PHP 8.3+,
 - The file cache used outside Laravel.
 - `Image::cache()` through Intervention Image 2's facade on Laravel 13, where Laravel binds its own image manager to `image`. Use `ImageCache::cache()`.
 
-[Unreleased]: https://github.com/Ruvelo/laravel-imagecache/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/Ruvelo/laravel-imagecache/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Ruvelo/laravel-imagecache/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Ruvelo/laravel-imagecache/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Ruvelo/laravel-imagecache/releases/tag/v1.0.0

@@ -9,6 +9,8 @@ use Intervention\Image\Filters\FilterInterface;
 use Intervention\Image\Image;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\DataUriInterface;
+use Intervention\Image\Interfaces\DriverInterface;
+use Intervention\Image\Interfaces\EncodedImageInterface;
 use Intervention\Image\Interfaces\ImageInterface;
 use Intervention\Image\Interfaces\ModifierInterface;
 
@@ -63,10 +65,14 @@ final class Intervention
 
         $driver = $config['driver'] ?? null;
 
+        // Names first: class_exists('imagick') is true (PHP's own Imagick class).
+        $name = is_string($driver) ? strtolower($driver) : null;
+
         $driver = match (true) {
-            is_string($driver) && class_exists($driver) => $driver,
-            $driver === 'imagick' => Driver::class,
-            $driver === 'gd' => \Intervention\Image\Drivers\Gd\Driver::class,
+            $name === 'imagick' => Driver::class,
+            $name === 'gd' => \Intervention\Image\Drivers\Gd\Driver::class,
+            is_object($driver) && $driver instanceof DriverInterface => $driver,
+            is_string($driver) && is_subclass_of($driver, DriverInterface::class) => $driver,
             extension_loaded('gd') => \Intervention\Image\Drivers\Gd\Driver::class,
             default => Driver::class,
         };
@@ -74,11 +80,18 @@ final class Intervention
         return new ImageManager($driver, ...($config['options'] ?? []));
     }
 
-    /** The image's bytes, in the format it was read in. */
+    /**
+     * The image's bytes: in the format it was read in, or the one a
+     * template ended with (->toWebp(), ->encode(new WebpEncoder)).
+     */
     public static function encode(object $image): string
     {
         if ($image instanceof ImageInterface) {
             return $image->encode()->toString();
+        }
+
+        if (interface_exists(EncodedImageInterface::class) && $image instanceof EncodedImageInterface) {
+            return $image->toString();
         }
 
         /** @var Image $image */

@@ -24,8 +24,8 @@ return [
 
     /*
      * Template names for the route, each a closure that gets the image, an
-     * Intervention modifier (3) or filter (2), or a class with apply($image).
-     * "original" and "download" are reserved: they serve the file unchanged.
+     * Intervention modifier (3 and 4) or filter (2), or a class with apply($image).
+     * "original" and "download" are reserved: they serve the image unchanged.
      */
     'templates' => [
         'small' => Small::class,
@@ -37,6 +37,14 @@ return [
      * Minutes an image stays cached, and the browser's max-age.
      */
     'lifetime' => 43200,
+
+    /*
+     * The largest image the route will decode, in pixels (width × height),
+     * read from the file's header first. A small file can declare a huge
+     * image that takes gigabytes to decode; above this it's a 404. Null
+     * turns the check off.
+     */
+    'max_pixels' => 100_000_000,
 
     /*
      * The cache store from config/cache.php; null for the default store.

@@ -39,7 +39,7 @@ Then, for any image under `public/upload` or `public/images`:
 <a href="/imagecache/download/photos/beach.jpg">    <!-- as a download -->
 ```
 
-Coming from intervention/imagecache? Swap the package; nothing else changes. See [Moving from intervention/imagecache](#moving-from-interventionimagecache).
+Coming from intervention/imagecache? Swap the package; your config, route and templates keep working. See [Moving from intervention/imagecache](#moving-from-interventionimagecache).
 
 ## Usage
 
@@ -71,7 +71,9 @@ class Banner
 
 Closures in the config stop `php artisan config:cache`; classes don't.
 
-`original` and `download` are reserved names: they serve the file as it is.
+`original` and `download` are reserved names: they serve the image as it is, streamed from disk. Only images: any other file in `paths` (an HTML page, a text file) is a 404, so nothing runs as a page from your domain. SVGs are sent with a `Content-Security-Policy` that blocks their scripts.
+
+A template can change the format by ending with an encoder: `->toWebp(80)` or `->encode(new WebpEncoder(80))` on Image 3 and 4, `->encode('webp', 80)` on 2. The response's `Content-Type` follows.
 
 ### The route
 
@@ -81,9 +83,9 @@ Closures in the config stop `php artisan config:cache`; classes don't.
 route('imagecache', ['template' => 'small', 'filename' => 'photos/beach.jpg'])
 ```
 
-`{filename}` is looked for in each of `paths`, in order, and subfolders work. Nothing outside those folders is served, `..` and symlinks included. An unknown template, a missing file or one that isn't an image is a 404.
+`{filename}` is looked for in each of `paths`, in order, and subfolders work. Nothing outside those folders is served, `..` and symlinks included. An unknown template, a missing file or one that isn't an image is a 404, and so is an image whose header declares more than `max_pixels` pixels: a small file can claim a size that takes gigabytes to decode.
 
-Responses carry `Cache-Control: max-age` (the `lifetime`, in seconds) and an `ETag`, so a browser asking again gets a `304 Not Modified`.
+Responses carry `Cache-Control: max-age` (the `lifetime`, in seconds), `X-Content-Type-Options: nosniff` and an `ETag` (plus `Last-Modified` for `original` and `download`), so a browser asking again gets a `304 Not Modified`.
 
 The route is registered when its value is a string. With `php artisan route:cache`, it's cached with your other routes.
 
@@ -99,7 +101,7 @@ $jpeg = ImageCache::cache(function ($image) {
 $image = ImageCache::cache(fn ($image) => $image->read($path)->scale(width: 800), 60, true);
 ```
 
-The closure gets an image cache that records what you call on it: `read()` (`decode()` with Intervention Image 4, `make()` with 2) and any other image method. The calls, their arguments and the source file's modification time make the cache key, so changing the closure, the file or the size makes a new image. The first call does the work; the next ones read the encoded image from the cache. Pass `true` third to get an image object back instead of the bytes.
+The closure gets an image cache that records what you call on it: `read()` (`decode()` with Intervention Image 4, `make()` with 2) and any other image method. The calls, their arguments and the source file's modification time and size make the cache key, so changing the closure, the file or the size makes a new image. The first call does the work; the next ones read the encoded image from the cache. Pass `true` third to get an image object back instead of the bytes.
 
 ### Configuration
 
@@ -110,12 +112,13 @@ The closure gets an image cache that records what you call on it: `read()` (`dec
 | `templates` | `small`, `medium`, `large` | Template names: closures or classes |
 | `lifetime` | `43200` (30 days) | Minutes an image stays cached, and the browser's max-age |
 | `cache_driver` | `IMAGECACHE_STORE`, else the default store | The cache store, from `config/cache.php` |
+| `max_pixels` | `100_000_000` | The largest image the route decodes (width × height); `null` for no limit |
 
 Images go in Laravel's cache. A thumbnail is a few kilobytes to a few hundred, so a file, Redis or database store suits; with the database store they're saved base64-encoded, which every database takes.
 
 ### Intervention Image 2, 3 or 4
 
-All three work, and the package follows whichever you have. With 3 or 4, templates get an `Intervention\Image\Interfaces\ImageInterface` (`cover()`, `scale()`), and the image manager is the one `intervention/image-laravel` binds when it's bound, or one made from `config/image.php` (`driver`, `options`): GD by default, Imagick when GD is missing. With 2, templates get an `Intervention\Image\Image` (`fit()`, `resize()`), and the manager is made from `config/image.php` as before.
+All three work, and the package follows whichever you have. With 3 or 4, templates get an `Intervention\Image\Interfaces\ImageInterface` (`cover()`, `scale()`), and the image manager is the one `intervention/image-laravel` binds when it's bound, or one made from `config/image.php` (`driver`: `gd`, `imagick` or a driver class; `options`): GD by default, Imagick when GD is missing. With 2, templates get an `Intervention\Image\Image` (`fit()`, `resize()`), and the manager is made from `config/image.php` as before.
 
 Intervention Image 4 renamed `read()` to `decode()`. Code written for 3 keeps working: a `read()` in an `ImageCache::cache()` closure is run as `decode()`. Templates already get an opened image, so they don't change.
 
@@ -138,13 +141,15 @@ With Intervention Image 2 on Laravel 12, `Image::cache()` keeps working through 
 | Intervention Image 3 and 4 | Not supported | Supported, as is 2 |
 | Closures in the cache key | `opis/closure` serializes them | Hashed from their source and the values they capture: no dependency |
 | `..` in a filename | Stripped, so `a..b.jpg` can't be served, and a symlink can lead out of `paths` | Allowed; a file is served only if it really is inside `paths` |
-| A file that isn't an image | An exception, a 500 | A 404 |
+| A file that isn't an image | An exception, a 500; `original` served any file, HTML and PHP source included | A 404, for templates and `original` alike |
+| A huge image | Decoded whatever its size | A 404 above `max_pixels` |
 | `ETag` and `304` | Read from `$_SERVER`, the `ETag` unquoted | Read from the request, a standard quoted `ETag`, so it works under Octane too |
-| Download file names | `filename=` unquoted: spaces and accents broke it | Quoted, with an ASCII fallback |
+| Download file names | `filename=` as given: spaces and accents broke it | Quoted when needed, with an ASCII fallback and the UTF-8 `filename*` |
 | The database cache store | Images saved as binary in its text column, which databases can refuse | Saved base64-encoded |
 | The route | Registered by Intervention Image 2's service provider | Registered by this package's, with Image 2, 3 or 4 |
 | Publishing the config | `php artisan vendor:publish --provider=…` | `--tag=imagecache-config` too |
 | Outside Laravel | A file cache under `vendor/` | Not supported: it's a Laravel package |
+| `Intervention\Image\ImageCache` | The class Image 2's `ImageManager::cache()` and `ImageManagerStatic::cache()` look for | Left undefined, so Laravel 13's own image manager is never touched: call `ImageCache::cache()` (or type-hint `Ruvelo\ImageCache\ImageCache` in a closure) instead |
 | PHP | 7.2+ | 8.3+ |
 
 ## Laravel Boost
